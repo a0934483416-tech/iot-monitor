@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PUYOUNG - 快速診斷工具</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    
+    .container {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      padding: 40px;
+      max-width: 700px;
+      width: 100%;
+    }
+    
+    h1 {
+      color: #667eea;
+      margin-bottom: 10px;
+      font-size: 28px;
+      text-align: center;
+    }
+    
+    .subtitle {
+      color: #666;
+      margin-bottom: 30px;
+      font-size: 14px;
+      text-align: center;
+    }
+    
+    .alert {
+      background: #fff3e0;
+      border-left: 5px solid #ff9800;
+      padding: 20px;
+      margin-bottom: 30px;
+      border-radius: 8px;
+    }
+    
+    .alert h3 {
+      color: #e65100;
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+    
+    .alert p {
+      color: #666;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    
+    .form-group {
+      margin-bottom: 20px;
+    }
+    
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #333;
+      font-size: 14px;
+    }
+    
+    input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: monospace;
+      transition: border-color 0.3s;
+    }
+    
+    input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    
+    button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 14px 32px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+    }
+    
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    
+    .result {
+      margin-top: 30px;
+      padding: 20px;
+      border-radius: 8px;
+      border: 2px solid #e0e0e0;
+      background: #f9f9f9;
+      display: none;
+    }
+    
+    .result.show {
+      display: block;
+    }
+    
+    .result h3 {
+      margin-bottom: 15px;
+      color: #333;
+      font-size: 16px;
+    }
+    
+    pre {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      padding: 16px;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-top: 10px;
+    }
+    
+    .success {
+      border-color: #4caf50;
+      background: #e8f5e9;
+    }
+    
+    .error {
+      border-color: #f44336;
+      background: #ffebee;
+    }
+    
+    .steps {
+      background: #e3f2fd;
+      border-left: 5px solid #2196f3;
+      padding: 20px;
+      margin-top: 20px;
+      border-radius: 8px;
+    }
+    
+    .steps h4 {
+      color: #1976d2;
+      margin-bottom: 10px;
+    }
+    
+    .steps ol {
+      margin-left: 20px;
+      line-height: 2;
+      color: #666;
+    }
+    
+    code {
+      background: #f5f5f5;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-family: monospace;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔍 PUYOUNG 快速診斷工具</h1>
+    <p class="subtitle">診斷為什麼收不到 ACK</p>
+    
+    <div class="alert">
+      <h3>⚠️ 您的 ESP32 狀態</h3>
+      <p>
+        ✅ 已成功發送數據到 EMQX<br>
+        ❌ <strong>30 秒內沒有收到 ACK</strong><br><br>
+        讓我們診斷問題出在哪裡！
+      </p>
+    </div>
+    
+    <div class="form-group">
+      <label for="projectId">🔑 請輸入您的 Supabase Project ID</label>
+      <input 
+        type="text" 
+        id="projectId" 
+        placeholder="例如: abcdefghijk12345"
+      >
+      <p style="color: #999; font-size: 12px; margin-top: 8px;">
+        💡 在瀏覽器網址列找到：<code>https://supabase.com/dashboard/project/[這裡是ID]</code>
+      </p>
+    </div>
+    
+    <button onclick="diagnose()">🚀 開始診斷</button>
+    
+    <div id="result"></div>
+  </div>
+  
+  <script>
+    async function diagnose() {
+      const projectId = document.getElementById('projectId').value.trim();
+      
+      if (!projectId) {
+        alert('請輸入 Supabase Project ID');
+        return;
+      }
+      
+      const resultDiv = document.getElementById('result');
+      resultDiv.innerHTML = '<p style="text-align: center;">🔍 正在診斷...</p>';
+      resultDiv.className = 'result show';
+      
+      const webhookUrl = `https://${projectId}.supabase.co/functions/v1/make-server-58cb0914/mqtt/webhook`;
+      
+      // 模擬 ESP32 發送的數據
+      const testPayload = {
+        clientid: "ESP32_PUYOUNG_111_9999",
+        username: "PUYOUNG",
+        topic: "devices/111/data",
+        payload: JSON.stringify({
+          temperature: 28.0,
+          msg_id: "111_30043",
+          device_sn: "111",
+          timestamp: Date.now()
+        }),
+        qos: 1,
+        timestamp: Date.now()
+      };
+      
+      try {
+        console.log('測試 URL:', webhookUrl);
+        console.log('測試 Payload:', JSON.stringify(testPayload, null, 2));
+        
+        const response = await fetch(webhookUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(testPayload)
+        });
+        
+        const responseText = await response.text();
+        let responseData;
+        
+        try {
+          responseData = JSON.parse(responseText);
+        } catch {
+          responseData = responseText;
+        }
+        
+        if (response.ok) {
+          // 成功 - Webhook 正常
+          resultDiv.className = 'result show success';
+          resultDiv.innerHTML = `
+            <h3 style="color: #2e7d32;">✅ 診斷結果：Webhook 連接正常！</h3>
+            <p style="margin: 15px 0; color: #666;">
+              <strong>狀態碼：</strong> ${response.status}<br>
+              <strong>Webhook URL：</strong> <code style="font-size: 11px;">${webhookUrl}</code>
+            </p>
+            
+            <div class="steps">
+              <h4>📋 下一步診斷：檢查 Supabase Logs</h4>
+              <ol>
+                <li>前往 <strong>Supabase Dashboard → Edge Functions → Logs</strong></li>
+                <li>搜尋：<code>[MQTT Webhook]</code></li>
+                <li>查看是否有剛剛的測試日誌（時間戳相符）</li>
+              </ol>
+            </div>
+            
+            <div class="steps" style="margin-top: 15px;">
+              <h4>🔍 如果看到日誌但沒有 ACK：</h4>
+              <ol>
+                <li>搜尋：<code>[MQTT ACK]</code></li>
+                <li>查看是否有錯誤訊息</li>
+                <li>確認環境變數已設定（EMQX_BROKER, EMQX_USERNAME, EMQX_PASSWORD）</li>
+                <li><strong>確認 Edge Function 已重新部署！</strong>（最常見問題）</li>
+              </ol>
+            </div>
+            
+            <div class="steps" style="margin-top: 15px; background: #fff3e0; border-color: #ff9800;">
+              <h4 style="color: #e65100;">⚠️ 如果完全沒有日誌：</h4>
+              <ol>
+                <li><strong>EMQX Webhook 沒有配置或配置錯誤</strong></li>
+                <li>請前往 EMQX Cloud → Data Integration</li>
+                <li>確認 Webhook URL 為：<br><code style="font-size: 11px;">${webhookUrl}</code></li>
+              </ol>
+            </div>
+            
+            <strong style="display: block; margin-top: 20px;">Supabase 回應：</strong>
+            <pre>${JSON.stringify(responseData, null, 2)}</pre>
+          `;
+        } else {
+          // 失敗 - Webhook 有問題
+          resultDiv.className = 'result show error';
+          resultDiv.innerHTML = `
+            <h3 style="color: #c62828;">❌ 診斷結果：Webhook 連接失敗</h3>
+            <p style="margin: 15px 0; color: #666;">
+              <strong>狀態碼：</strong> ${response.status}<br>
+              <strong>Webhook URL：</strong> <code style="font-size: 11px;">${webhookUrl}</code>
+            </p>
+            
+            <div class="steps" style="background: #ffebee; border-color: #f44336;">
+              <h4 style="color: #c62828;">🔧 解決方案：</h4>
+              <ol>
+                <li><strong>確認 Project ID 是否正確</strong><br>
+                    您輸入的：<code>${projectId}</code></li>
+                <li><strong>檢查 Edge Function 是否已部署</strong><br>
+                    前往 Supabase Dashboard → Edge Functions<br>
+                    確認 <code>make-server-58cb0914</code> 狀態為 Active</li>
+                <li><strong>重新部署 Edge Function</strong><br>
+                    點擊 Redeploy 按鈕並等待完成</li>
+              </ol>
+            </div>
+            
+            <strong style="display: block; margin-top: 20px;">錯誤訊息：</strong>
+            <pre>${JSON.stringify(responseData, null, 2)}</pre>
+          `;
+        }
+        
+      } catch (error) {
+        // 網路錯誤
+        resultDiv.className = 'result show error';
+        resultDiv.innerHTML = `
+          <h3 style="color: #c62828;">❌ 診斷結果：無法連接到 Supabase</h3>
+          <p style="margin: 15px 0; color: #666;">
+            <strong>錯誤類型：</strong> 網路錯誤<br>
+            <strong>Webhook URL：</strong> <code style="font-size: 11px;">${webhookUrl}</code>
+          </p>
+          
+          <div class="steps" style="background: #ffebee; border-color: #f44336;">
+            <h4 style="color: #c62828;">🔧 可能原因：</h4>
+            <ol>
+              <li><strong>Project ID 不正確</strong><br>
+                  您輸入的：<code>${projectId}</code><br>
+                  請重新確認 Project ID</li>
+              <li><strong>Edge Function 未部署</strong><br>
+                  前往 Supabase Dashboard 確認</li>
+              <li><strong>網路連接問題</strong><br>
+                  檢查您的網路連接</li>
+              <li><strong>CORS 限制</strong><br>
+                  這可能是正常的，請直接檢查 Supabase Logs</li>
+            </ol>
+          </div>
+          
+          <strong style="display: block; margin-top: 20px;">錯誤訊息：</strong>
+          <pre>${error.message}</pre>
+          
+          <div class="steps" style="margin-top: 15px;">
+            <h4>💡 注意：</h4>
+            <p style="margin: 0; line-height: 1.8;">
+              即使這裡顯示 CORS 錯誤，從 <strong>EMQX 發送的實際請求可能正常工作</strong>。<br>
+              請前往 <strong>Supabase Dashboard → Edge Functions → Logs</strong> 查看實際日誌。
+            </p>
+          </div>
+        `;
+        
+        console.error('診斷錯誤:', error);
+      }
+    }
+  </script>
+</body>
+</html>

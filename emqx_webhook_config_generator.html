@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EMQX Webhook 配置生成器 - PUYOUNG</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+    
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      overflow: hidden;
+    }
+    
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 40px;
+      text-align: center;
+    }
+    
+    .header h1 {
+      font-size: 32px;
+      margin-bottom: 10px;
+    }
+    
+    .header p {
+      opacity: 0.9;
+      font-size: 16px;
+    }
+    
+    .content {
+      padding: 40px;
+    }
+    
+    .step {
+      margin-bottom: 40px;
+      padding: 30px;
+      background: #f9f9f9;
+      border-radius: 12px;
+      border-left: 5px solid #667eea;
+    }
+    
+    .step-number {
+      display: inline-block;
+      background: #667eea;
+      color: white;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      text-align: center;
+      line-height: 36px;
+      font-weight: bold;
+      margin-right: 12px;
+    }
+    
+    .step h2 {
+      display: inline-block;
+      color: #333;
+      font-size: 20px;
+      margin-bottom: 20px;
+    }
+    
+    .form-group {
+      margin: 20px 0;
+    }
+    
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: #333;
+      font-size: 15px;
+    }
+    
+    input {
+      width: 100%;
+      padding: 14px 18px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 15px;
+      font-family: monospace;
+      transition: border-color 0.3s;
+    }
+    
+    input:focus {
+      outline: none;
+      border-color: #667eea;
+      background: #f8f9ff;
+    }
+    
+    button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 16px 36px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      transition: transform 0.2s, box-shadow 0.2s;
+      margin-top: 10px;
+    }
+    
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+    }
+    
+    button:active {
+      transform: translateY(0);
+    }
+    
+    .config-output {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      padding: 24px;
+      border-radius: 8px;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 13px;
+      line-height: 1.8;
+      margin-top: 20px;
+      position: relative;
+      display: none;
+    }
+    
+    .config-output.show {
+      display: block;
+    }
+    
+    .copy-btn {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: #4caf50;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      width: auto;
+    }
+    
+    .copy-btn:hover {
+      background: #45a049;
+    }
+    
+    .highlight {
+      color: #ffd700;
+      font-weight: bold;
+    }
+    
+    .success {
+      background: #e8f5e9;
+      border: 2px solid #4caf50;
+      padding: 20px;
+      border-radius: 8px;
+      margin-top: 20px;
+      display: none;
+    }
+    
+    .success.show {
+      display: block;
+    }
+    
+    .success h3 {
+      color: #2e7d32;
+      margin-bottom: 10px;
+    }
+    
+    .info-box {
+      background: #e3f2fd;
+      border-left: 4px solid #2196f3;
+      padding: 16px;
+      margin: 20px 0;
+      border-radius: 4px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    
+    .warning-box {
+      background: #fff3e0;
+      border-left: 4px solid #ff9800;
+      padding: 16px;
+      margin: 20px 0;
+      border-radius: 4px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    
+    code {
+      background: #f5f5f5;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 13px;
+      color: #d32f2f;
+    }
+    
+    .test-result {
+      margin-top: 30px;
+      padding: 24px;
+      border-radius: 8px;
+      border: 2px solid #e0e0e0;
+      display: none;
+    }
+    
+    .test-result.show {
+      display: block;
+    }
+    
+    .test-result.success {
+      border-color: #4caf50;
+      background: #e8f5e9;
+    }
+    
+    .test-result.error {
+      border-color: #f44336;
+      background: #ffebee;
+    }
+    
+    pre {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      padding: 16px;
+      border-radius: 6px;
+      overflow-x: auto;
+      margin-top: 12px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🔧 EMQX Webhook 配置生成器</h1>
+      <p>為 PUYOUNG IoT 系統自動生成 EMQX Cloud Webhook 配置</p>
+    </div>
+    
+    <div class="content">
+      <!-- 步驟 1 -->
+      <div class="step">
+        <span class="step-number">1</span>
+        <h2>獲取 Supabase Project ID</h2>
+        
+        <div class="info-box">
+          <strong>📌 如何找到 Project ID：</strong><br>
+          方法 1：查看瀏覽器網址列<br>
+          <code>https://supabase.com/dashboard/project/[這裡就是ID]</code><br><br>
+          方法 2：前往 Supabase Dashboard → Settings → API<br>
+          查看 <strong>Project URL</strong>：<code>https://xxxxxx.supabase.co</code><br>
+          其中 <code>xxxxxx</code> 就是 Project ID
+        </div>
+        
+        <div class="form-group">
+          <label for="projectId">🔑 輸入您的 Supabase Project ID</label>
+          <input 
+            type="text" 
+            id="projectId" 
+            placeholder="例如: abcdefghijk12345"
+            oninput="generateConfig()"
+          >
+        </div>
+      </div>
+      
+      <!-- 步驟 2 -->
+      <div class="step">
+        <span class="step-number">2</span>
+        <h2>生成的 Webhook 配置</h2>
+        
+        <div class="warning-box">
+          <strong>⚠️ 重要提示：</strong><br>
+          請將以下配置複製到 <strong>EMQX Cloud 控制台</strong> 的 Webhook 設定中
+        </div>
+        
+        <div id="configOutput" class="config-output">
+          <button class="copy-btn" onclick="copyConfig()">📋 複製全部</button>
+          <div id="configText"></div>
+        </div>
+        
+        <div id="successMsg" class="success">
+          <h3>✅ 配置已生成！</h3>
+          <p>請前往 <strong>EMQX Cloud 控制台 → Data Integration → Create Rule</strong>，按照下方配置填寫。</p>
+        </div>
+      </div>
+      
+      <!-- 步驟 3 -->
+      <div class="step">
+        <span class="step-number">3</span>
+        <h2>EMQX Cloud 配置步驟</h2>
+        
+        <ol style="line-height: 2; padding-left: 24px;">
+          <li>登入 <a href="https://cloud.emqx.com/" target="_blank" style="color: #667eea;">EMQX Cloud 控制台</a></li>
+          <li>選擇您的部署（PUYOUNG）</li>
+          <li>左側選單 → <strong>Data Integration</strong>（數據集成）</li>
+          <li>點擊 <strong>Create Rule</strong>（創建規則）</li>
+          <li>在 <strong>Rule SQL</strong> 中填入：</li>
+        </ol>
+        
+        <pre id="sqlConfig">SELECT
+  payload.temperature as temperature,
+  payload.msg_id as msg_id,
+  payload.device_sn as device_sn,
+  clientid,
+  username,
+  topic,
+  qos,
+  timestamp
+FROM
+  "devices/+/data"</pre>
+        
+        <ol style="line-height: 2; padding-left: 24px;" start="6">
+          <li>點擊 <strong>Add Action</strong> → 選擇 <strong>Webhook</strong></li>
+          <li>填入上方生成的 Webhook 配置</li>
+          <li>點擊 <strong>Test</strong> 按鈕測試連接</li>
+          <li>如果顯示 ✅ 綠色，點擊 <strong>Create</strong> 創建</li>
+        </ol>
+      </div>
+      
+      <!-- 步驟 4 -->
+      <div class="step">
+        <span class="step-number">4</span>
+        <h2>測試 Webhook 連接</h2>
+        
+        <div class="info-box">
+          <strong>🧪 測試說明：</strong><br>
+          點擊下方按鈕，直接測試 EMQX → Supabase 的 Webhook 連接是否正常
+        </div>
+        
+        <button onclick="testWebhook()">🚀 測試 Webhook 連接</button>
+        
+        <div id="testResult" class="test-result"></div>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    function generateConfig() {
+      const projectId = document.getElementById('projectId').value.trim();
+      
+      if (!projectId) {
+        document.getElementById('configOutput').classList.remove('show');
+        document.getElementById('successMsg').classList.remove('show');
+        return;
+      }
+      
+      const webhookUrl = `https://${projectId}.supabase.co/functions/v1/make-server-58cb0914/mqtt/webhook`;
+      
+      const config = `
+<span style="color: #4ec9b0;">名稱:</span> <span class="highlight">Supabase PUYOUNG Webhook</span>
+
+<span style="color: #4ec9b0;">URL:</span> <span class="highlight">${webhookUrl}</span>
+
+<span style="color: #4ec9b0;">方法:</span> <span class="highlight">POST</span>
+
+<span style="color: #4ec9b0;">Headers:</span>
+  <span style="color: #9cdcfe;">Content-Type:</span> application/json
+
+<span style="color: #4ec9b0;">Body Template (JSON 格式):</span>
+{
+  "clientid": "\${clientid}",
+  "username": "\${username}",
+  "topic": "\${topic}",
+  "payload": "\${payload}",
+  "qos": \${qos},
+  "timestamp": \${timestamp}
+}
+
+<span style="color: #6a9955;">// 注意：payload 變數前需要加上雙引號，qos 和 timestamp 不需要</span>
+      `.trim();
+      
+      document.getElementById('configText').innerHTML = config;
+      document.getElementById('configOutput').classList.add('show');
+      document.getElementById('successMsg').classList.add('show');
+    }
+    
+    function copyConfig() {
+      const projectId = document.getElementById('projectId').value.trim();
+      const webhookUrl = `https://${projectId}.supabase.co/functions/v1/make-server-58cb0914/mqtt/webhook`;
+      
+      const plainText = `
+名稱: Supabase PUYOUNG Webhook
+
+URL: ${webhookUrl}
+
+方法: POST
+
+Headers:
+  Content-Type: application/json
+
+Body Template (JSON 格式):
+{
+  "clientid": "\${clientid}",
+  "username": "\${username}",
+  "topic": "\${topic}",
+  "payload": "\${payload}",
+  "qos": \${qos},
+  "timestamp": \${timestamp}
+}
+      `.trim();
+      
+      navigator.clipboard.writeText(plainText).then(() => {
+        const btn = document.querySelector('.copy-btn');
+        const originalText = btn.textContent;
+        btn.textContent = '✅ 已複製！';
+        btn.style.background = '#4caf50';
+        
+        setTimeout(() => {
+          btn.textContent = originalText;
+          btn.style.background = '#4caf50';
+        }, 2000);
+      });
+    }
+    
+    async function testWebhook() {
+      const projectId = document.getElementById('projectId').value.trim();
+      
+      if (!projectId) {
+        alert('請先輸入 Supabase Project ID');
+        return;
+      }
+      
+      const resultDiv = document.getElementById('testResult');
+      resultDiv.innerHTML = '<p style="text-align: center;">⏳ 正在測試連接...</p>';
+      resultDiv.className = 'test-result show';
+      
+      const webhookUrl = `https://${projectId}.supabase.co/functions/v1/make-server-58cb0914/mqtt/webhook`;
+      
+      const msgId = `test_${Date.now()}`;
+      const payload = {
+        clientid: `test_client_${Math.floor(Math.random() * 10000)}`,
+        username: "PUYOUNG",
+        topic: "devices/111/data",
+        payload: JSON.stringify({
+          temperature: 25.5,
+          msg_id: msgId,
+          device_sn: "111",
+          timestamp: Date.now()
+        }),
+        qos: 1,
+        timestamp: Date.now()
+      };
+      
+      try {
+        console.log('測試 URL:', webhookUrl);
+        console.log('測試 Payload:', JSON.stringify(payload, null, 2));
+        
+        const response = await fetch(webhookUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+        
+        const responseText = await response.text();
+        let responseData;
+        
+        try {
+          responseData = JSON.parse(responseText);
+        } catch {
+          responseData = responseText;
+        }
+        
+        if (response.ok) {
+          resultDiv.className = 'test-result show success';
+          resultDiv.innerHTML = `
+            <h3 style="color: #2e7d32; margin-bottom: 15px;">✅ 測試成功！Webhook 配置正確</h3>
+            <p style="color: #666; margin-bottom: 15px;">
+              <strong>狀態碼：</strong> ${response.status}<br>
+              <strong>訊息 ID：</strong> ${msgId}
+            </p>
+            <div style="background: #fff; padding: 15px; border-radius: 6px; margin-bottom: 15px;">
+              <p style="font-size: 14px; line-height: 1.8;">
+                🎉 <strong>恭喜！</strong>您的 Webhook 已成功連接到 Supabase！<br><br>
+                📊 <strong>下一步：</strong><br>
+                1. 前往 <strong>Supabase Dashboard → Edge Functions → Logs</strong><br>
+                2. 搜尋關鍵字：<code style="background: #e8f5e9; padding: 2px 6px; border-radius: 3px; color: #2e7d32;">[MQTT Webhook]</code><br>
+                3. 您應該會看到完整的處理日誌<br><br>
+                🚀 <strong>現在可以上傳 ESP32 代碼進行實際測試了！</strong>
+              </p>
+            </div>
+            <strong>Supabase 回應：</strong>
+            <pre>${JSON.stringify(responseData, null, 2)}</pre>
+          `;
+        } else {
+          resultDiv.className = 'test-result show error';
+          resultDiv.innerHTML = `
+            <h3 style="color: #c62828; margin-bottom: 15px;">❌ 測試失敗</h3>
+            <p style="color: #666; margin-bottom: 15px;">
+              <strong>狀態碼：</strong> ${response.status}
+            </p>
+            <strong>錯誤訊息：</strong>
+            <pre>${JSON.stringify(responseData, null, 2)}</pre>
+            <div style="background: #fff; padding: 15px; border-radius: 6px; margin-top: 15px;">
+              <p style="font-size: 14px; line-height: 1.8;">
+                <strong>可能原因：</strong><br>
+                1. ❌ Project ID 不正確<br>
+                2. ❌ Edge Function 未部署或部署失敗<br>
+                3. ❌ 網路連接問題<br><br>
+                <strong>解決方案：</strong><br>
+                1. 重新確認 Project ID 是否正確<br>
+                2. 前往 Supabase Dashboard → Edge Functions<br>
+                3. 確認 <code>make-server-58cb0914</code> 已部署且狀態正常<br>
+                4. 嘗試重新部署 Edge Function
+              </p>
+            </div>
+          `;
+        }
+        
+      } catch (error) {
+        resultDiv.className = 'test-result show error';
+        resultDiv.innerHTML = `
+          <h3 style="color: #c62828; margin-bottom: 15px;">❌ 請求失敗</h3>
+          <strong>錯誤訊息：</strong>
+          <pre>${error.message}</pre>
+          <div style="background: #fff; padding: 15px; border-radius: 6px; margin-top: 15px;">
+            <p style="font-size: 14px; line-height: 1.8;">
+              <strong>可能原因：</strong><br>
+              1. 🌐 網路連接問題<br>
+              2. ❌ Webhook URL 格式不正確<br>
+              3. 🔒 CORS 限制（這可能是正常的，請檢查 Supabase Logs）<br><br>
+              <strong>注意：</strong><br>
+              即使這裡顯示 CORS 錯誤，從 EMQX 發送的請求也可能正常工作。<br>
+              請前往 <strong>Supabase Dashboard → Edge Functions → Logs</strong> 查看實際日誌。
+            </p>
+          </div>
+        `;
+        
+        console.error('測試錯誤:', error);
+      }
+    }
+  </script>
+</body>
+</html>
