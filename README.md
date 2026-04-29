@@ -9,7 +9,3 @@
 
   Run `npm run dev` to start the development server.
   
-  ## Environment variables
-  
-  This repo ignores `.env*` files by default. If you need a local env file, copy `.env.local.example` to `.env.local` and fill in your own values.
-  
